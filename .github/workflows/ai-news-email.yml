@@ -1,0 +1,35 @@
+name: Daily AI News Email
+
+on:
+  schedule:
+    # 02:30 UTC = 08:00 IST. GitHub may start the run a few minutes late.
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.26"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Prepare config
+        run: cp data/config.github.json data/config.json
+
+      - name: Run Horizon
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run --locked horizon --hours 24
+
+      - name: Email the digest
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: uv run --locked python scripts/email_digest.py
