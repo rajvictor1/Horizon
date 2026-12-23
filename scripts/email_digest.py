@@ -13,6 +13,7 @@ SUMMARIES = Path("data/summaries")
 # Overview lines look like: "3. [Title](https://...) ..."
 OVERVIEW_ITEM = re.compile(r"^\s*\d+\.\s+\[(.+?)\]\((https?://[^)\s]+)\)")
 # Fallback: any markdown link to a web page.
+MAX_HEADLINES = 5
 ANY_LINK = re.compile(r"\[(.+?)\]\((https?://[^)\s]+)\)")
 
 
@@ -44,6 +45,8 @@ def headlines(text: str) -> list[str]:
             lines.append(f"\n{profile}")
             shown = profile
         lines.append(f"- {title}\n  {url}")
+        if sum(1 for x in lines if x.startswith("- ")) >= MAX_HEADLINES:
+            break
     if not lines:  # overview missing: fall back to every link in the file
         for m in ANY_LINK.finditer(text):
             title, url = m.group(1).strip(), m.group(2)
